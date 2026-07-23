@@ -122,6 +122,7 @@ in
         gnumake
         gnupg
         gopls
+        gpu-screen-recorder-gtk
         grim
         hyprlock
         hyprpicker
@@ -144,7 +145,7 @@ in
         man-pages
         man-pages-posix
         mmv-go
-        mongodb-compass
+        # mongodb-compass
         networkmanagerapplet
         ngrok
         nixd
@@ -186,12 +187,14 @@ in
         trash-cli
         tray-tui
         tty-clock
+        typescript-language-server
         typst
         udisks
         unzip
         upower
         vesktop
         vim
+        vscode-langservers-extracted
         waybar
         waywall
         wget
@@ -222,6 +225,7 @@ in
         dconf.enable = true;
         direnv.enable = true;
         gamemode.enable = true;
+        gpu-screen-recorder.enable = true;
         neovim = {
             enable = true;
             defaultEditor = true;
@@ -264,6 +268,15 @@ in
 
     environment.etc."keyd/keyd.conf".text = builtins.readFile ./keyd.conf;
 
+    # hardware.bluetooth = {
+    #     enable =  true;
+    #     powerOnBoot = true;
+    #     settings = {
+    #         General = {
+    #             Experimental = true;
+    #         };
+    #     };
+    # };
     hardware.graphics = {
         enable = true;
         extraPackages = with pkgs; [
