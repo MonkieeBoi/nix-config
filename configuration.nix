@@ -7,12 +7,13 @@ let
     stable = import nixpkgs-stable {
         inherit system;
         # This allows unfree for the 'stable' package set
-        config.allowUnfree = true; 
+        config.allowUnfree = true;
     };
 in
 {
     imports = [
         ./hardware-configuration.nix
+        ./mic-filter.nix
     ];
 
     nix.settings.experimental-features = [ "nix-command" "flakes" ];
@@ -21,7 +22,6 @@ in
     boot = {
         kernelPackages = pkgs.linuxPackages_latest;
         consoleLogLevel = 0;
-        initrd.verbose = false;
         kernelParams = [
             "quiet"
             "splash"
@@ -50,7 +50,6 @@ in
     networking.networkmanager.enable = true;
     networking.networkmanager.insertNameservers = [ "1.1.1.1" "8.8.8.8" ];
     networking.networkmanager.wifi.powersave = false;
-    networking.nameservers = [ "1.1.1.1" "8.8.8.8" ];
 
     time.timeZone = "Australia/Sydney";
     i18n.defaultLocale = "en_AU.UTF-8";
@@ -76,7 +75,7 @@ in
     users.users.monke = {
         isNormalUser = true;
         description = "monke";
-        extraGroups = [ "adbusers" "networkmanager" "wheel" "input" "storage" "video" "render" "optical" "keyd" "docker" ];
+        extraGroups = [ "networkmanager" "wheel" "input" "storage" "video" "render" "optical" "docker" ];
         packages = with pkgs; [];
     };
 
@@ -87,26 +86,40 @@ in
     environment.systemPackages = with pkgs; [
         # --------- My Packages ---------
         (callPackage ./pkgs/ninb.nix {})
+        (callPackage ./pkgs/paceman.nix {})
         (callPackage ./pkgs/wordle-helper.nix {})
+        (callPackage ./pkgs/Nordic.nix {})
         # -------------------------------
         (lib.hiPrio clang-tools)
         (mpv.override {scripts = [mpvScripts.mpris];})
         (pass.withExtensions (exts: [exts.pass-otp]))
         (wrapOBS { plugins = with obs-studio-plugins; [ obs-pipewire-audio-capture ]; })
         (python3.withPackages(ps: with ps; [ python-lsp-server ] ++ python-lsp-server.optional-dependencies.all ))
+        (prismlauncher.override { additionalLibs = [ libxt libxtst libxkbcommon jemalloc ]; })
+        (nordzy-cursor-theme.overrideAttrs (old: {
+            installPhase = ''
+                runHook preInstall
+                mkdir -p $out/share/icons
+                cp -r xcursors/Nordzy-cursors $out/share/icons/
+                cp -r hyprcursors/themes/Nordzy-hyprcursors $out/share/icons/
+                runHook postInstall
+            '';
+        }))
         alsa-utils
         anki
         anyrun
         ashell
+        # audacity
         auto-cpufreq
         bash-language-server
         blobdrop
         brightnessctl
         cava
-        google-chrome
+        # google-chrome
         chafa
         chatterino2
         clipse
+        cmus
         dotool
         dunst
         entr
@@ -115,6 +128,7 @@ in
         ffmpeg
         firefox
         foot
+        fuzzel
         fzf
         gcc
         gdb
@@ -122,7 +136,6 @@ in
         gnumake
         gnupg
         gopls
-        gpu-screen-recorder-gtk
         grim
         hyprlock
         hyprpicker
@@ -133,13 +146,12 @@ in
         jdk25
         jq
         kdePackages.qt6ct
-        keyd
         killall
-        lazydocker
         lazygit
         libclang
         libnotify
         libsForQt5.qt5ct
+        # localsend
         lua-language-server
         lxqt.lxqt-policykit
         man-pages
@@ -152,8 +164,6 @@ in
         nixfmt
         nnn
         nodejs_22
-        nordic
-        nordzy-cursor-theme
         onlyoffice-desktopeditors
         # orca-slicer
         osu-lazer-bin
@@ -161,23 +171,22 @@ in
         pinentry-curses
         pinta
         playerctl
-        prismlauncher
+        progress
         ps_mem
         pulsemixer
-        qmk
         qpwgraph
         qrcp
         quickshell
-        stable.qutebrowser
+        qutebrowser
         ripgrep
         satty
-        simple-mtpfs
+        # simple-mtpfs
         slurp
         sqls
         sshfs
         swaybg
         techmino
-        texliveSmall
+        # texliveSmall
         thermald
         tldr
         tmux
@@ -185,7 +194,6 @@ in
         tor-browser
         transmission_4
         trash-cli
-        tray-tui
         tty-clock
         typescript-language-server
         typst
@@ -196,14 +204,14 @@ in
         vim
         vscode-langservers-extracted
         waybar
+        wayshot
         waywall
         wget
         wl-clipboard
         wl-screenrec
-        xdg-desktop-portal-hyprland
         xdg-user-dirs
         xdg-utils
-        yambar
+        # yambar
         yt-dlp
         zathura
         zip
@@ -222,10 +230,10 @@ in
 
     programs = {
         hyprland.enable = true;
+        mango.enable = true;
         dconf.enable = true;
         direnv.enable = true;
         gamemode.enable = true;
-        gpu-screen-recorder.enable = true;
         neovim = {
             enable = true;
             defaultEditor = true;
@@ -266,8 +274,6 @@ in
         ];
     };
 
-    environment.etc."keyd/keyd.conf".text = builtins.readFile ./keyd.conf;
-
     # hardware.bluetooth = {
     #     enable =  true;
     #     powerOnBoot = true;
@@ -281,7 +287,7 @@ in
         enable = true;
         extraPackages = with pkgs; [
             intel-media-driver # LIBVA_DRIVER_NAME=iHD
-            intel-vaapi-driver # LIBVA_DRIVER_NAME=i965
+            # intel-vaapi-driver # LIBVA_DRIVER_NAME=i965
             libvdpau-va-gl
             vpl-gpu-rt
         ];
@@ -302,10 +308,12 @@ in
         portal = {
             enable = true;
             extraPortals = [
-                pkgs.xdg-desktop-portal-hyprland
+                pkgs.xdg-desktop-portal-wlr
                 pkgs.xdg-desktop-portal-gtk
             ];
-            config.common.default = [ "hyprland" "gtk" ];
+            config.common = {
+                default = [ "hyprland" "wlr" "gtk" ];
+            };
         };
     };
 
@@ -313,8 +321,10 @@ in
     security.polkit.enable = true;
 
     services = {
+        dbus.enable = true;
         udisks2.enable = true;
         upower.enable = true;
+        envfs.enable = true;
         # ratbagd.enable = true;
         # printing = {
         #     enable = true;
@@ -336,12 +346,18 @@ in
         udev.extraRules = ''
             KERNEL=="uinput", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"
         '';
+        keyd = {
+            enable = true;
+            keyboards.default = {
+                ids = [ "*" ];
+                extraConfig = builtins.readFile ./keyd.conf;
+            };
+        };
         pipewire = {
             enable = true;
             alsa.enable = true;
             alsa.support32Bit = true;
             pulse.enable = true;
-            jack.enable = true;
             wireplumber = {
                 enable = true;
                 extraConfig = {
@@ -393,9 +409,10 @@ in
         fcitx5.waylandFrontend = true;
     };
 
-    virtualisation.docker = {
-        enable = true;
-        enableOnBoot = false;
+    virtualisation.podman = {
+        enable = false;
+        dockerCompat = true;
+        defaultNetwork.settings.dns_enabled = true;
     };
 
     # Some programs need SUID wrappers, can be configured further or are
@@ -416,17 +433,6 @@ in
     environment.pathsToLink = [ "/share/fcitx5" ];
 
     systemd.services = {
-        keyd = {
-            description = "key remapping daemon";
-            enable = true;
-            serviceConfig = {
-                Type = "simple";
-                ExecStart = "${pkgs.keyd}/bin/keyd";
-            };
-            wantedBy = [ "sysinit.target" ];
-            requires = [ "local-fs.target" ];
-            after = [ "local-fs.target" ];
-        };
         transmission.wantedBy = lib.mkForce [];
     };
 
@@ -446,6 +452,14 @@ in
             Unit = "fnotify.service";
             Persistent = true;
         };
+    };
+
+    systemd.user.targets.mango-session = {
+        description = "mango compositor session";
+        documentation = [ "man:systemd.special(7)" ];
+        bindsTo = [ "graphical-session.target" ];
+        wants = [ "graphical-session-pre.target" ];
+        after = [ "graphical-session-pre.target" "xdg-desktop-autostart.target" ];
     };
 
     environment.etc."libinput/local-overrides.quirks".text = ''
