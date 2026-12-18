@@ -128,7 +128,6 @@ in
         ffmpeg
         firefox
         foot
-        fuzzel
         fzf
         gcc
         gdb
@@ -313,6 +312,13 @@ in
             ];
             config.common = {
                 default = [ "hyprland" "wlr" "gtk" ];
+            };
+            wlr = {
+                enable = true;
+                settings.screencast = {
+                    chooser_type = "dmenu";
+                    chooser_cmd = "${pkgs.tofi}/bin/tofi -c ~/.config/tofi/vert --prompt-text=Share";
+                };
             };
         };
     };
